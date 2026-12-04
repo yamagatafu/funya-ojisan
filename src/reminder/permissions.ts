@@ -161,15 +161,14 @@ export function canManageReminder(reminder: Pick<ReminderRow, 'owner_id'>, membe
 }
 
 /**
- * 完了・スヌーズできるか (登録者・メンション対象・対象ロールのメンバー・サーバーの管理権限の保持者、
- * または通知のあるチャンネルで MANAGE_MESSAGES を持つメンバー)。
- * member.permissions はボタンを押したチャンネル (= 通知先) の権限のため、MANAGE_MESSAGES はそのチャンネルに限った判定になる
+ * 完了・スヌーズできるか (登録者・メンション対象・対象ロールのメンバー・Administrator 権限の保持者)。
+ * MANAGE_GUILD や MANAGE_MESSAGES では操作できない (誤って他人の通知を完了・再通知にしないため)。
  */
 export function canOperateOccurrence(
 	reminder: Pick<ReminderRow, 'owner_id' | 'mention_type' | 'mention_target_id'>,
 	member: ActingMember,
 ): boolean {
-	if (canManageReminder(reminder, member) || hasPermission(member.permissions, PermissionFlagsBits.ManageMessages)) {
+	if (reminder.owner_id === member.userId || hasPermission(member.permissions, PermissionFlagsBits.Administrator)) {
 		return true;
 	}
 	if (reminder.mention_type === 'user') {

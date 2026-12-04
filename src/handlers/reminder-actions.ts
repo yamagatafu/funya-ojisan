@@ -33,7 +33,7 @@ const MESSAGES = {
 	invalid: 'このボタンは無効です。',
 	deleted: 'このリマインダは削除されています。',
 	closed: 'この通知はすでに完了または終了しています。',
-	forbidden: 'この通知を操作できるのは、登録者・メンション対象のメンバー・メッセージの管理権限を持つ人だけです。',
+	forbidden: 'この通知を操作できるのは、登録者・メンション対象のメンバー・管理者 (Administrator) だけです。',
 	invalidMinutes: `${MIN_SNOOZE_MINUTES}〜${MAX_SNOOZE_MINUTES} の整数で入力してください。`,
 	notConfigured: 'リマインダ機能が設定されていません。管理者に連絡してください。',
 } as const;
