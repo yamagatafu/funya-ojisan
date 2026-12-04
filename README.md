@@ -182,6 +182,12 @@ pnpm exec wrangler d1 migrations apply <プレビュー用のデータベース�
 pnpm register
 ```
 
+`main` ブランチへのマージ時（`src/handlers/**` や `scripts/register.ts` 等の変更時）には、GitHub Actions (`.github/workflows/register-commands.yml`) から自動で `pnpm register` を実行できます。利用する場合はリポジトリの Secrets（`DISCORD_GUILD_ID` は Variables でも可）に以下を設定してください。
+
+- `DISCORD_APPLICATION_ID`
+- `DISCORD_TOKEN`
+- `DISCORD_GUILD_ID`（任意: ギルド限定で登録する場合）
+
 ### 5. ローカル開発・動作確認
 
 ```bash
