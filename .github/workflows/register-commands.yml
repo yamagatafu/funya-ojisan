@@ -1,0 +1,39 @@
+name: Register Discord Commands
+
+on:
+    push:
+        branches:
+            - main
+        paths:
+            - "src/handlers/**"
+            - "src/index.ts"
+            - "scripts/register.ts"
+            - "package.json"
+            - "pnpm-lock.yaml"
+            - ".github/workflows/register-commands.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: register-discord-commands
+    cancel-in-progress: false
+
+jobs:
+    register:
+        runs-on: ubuntu-slim
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "22"
+                  cache: "pnpm"
+            - run: pnpm install --frozen-lockfile
+            - name: Register Discord commands
+              env:
+                  DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_APPLICATION_ID }}
+                  DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+                  DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID || secrets.DISCORD_GUILD_ID }}
+              run: pnpm register
