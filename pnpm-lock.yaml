@@ -14,6 +14,9 @@ importers:
       discord-hono:
         specifier: ^0.23.0
         version: 0.23.0(discord-api-types@0.38.59)
+      trpg-dice-roller:
+        specifier: github:noir-chat-9661/trpg-dice-roller#fix/workers-safe-evaluator
+        version: https://codeload.github.com/noir-chat-9661/trpg-dice-roller/tar.gz/0d46c7d4dc5de15c3f92d3dc94dea77c01783759
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.8
@@ -1087,8 +1090,17 @@ packages:
   tr46@0.0.3:
     resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
 
+  trpg-dice-roller@https://codeload.github.com/noir-chat-9661/trpg-dice-roller/tar.gz/0d46c7d4dc5de15c3f92d3dc94dea77c01783759:
+    resolution: {gitHosted: true, integrity: sha512-eRQqeK0GvlIRutW9uut8CYDysUzCbHxMm5PGzMPrUdth1FNTPH9PrvYHWfHcDuIzlk1se7OIo7QQS4W6anPWfA==, tarball: https://codeload.github.com/noir-chat-9661/trpg-dice-roller/tar.gz/0d46c7d4dc5de15c3f92d3dc94dea77c01783759}
+    version: 2.0.1
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  typescript@4.9.5:
+    resolution: {integrity: sha512-1FXk9E2Hm+QzZQ7z+McJiHL4NW1F2EzMu9Nq9i3zAaGqibafqYwCVU6WyWAuyQRRzOlxou8xZSyXLEN8oKj24g==}
+    engines: {node: '>=4.2.0'}
+    hasBin: true
 
   undici-types@5.26.5:
     resolution: {integrity: sha512-JlCMO+ehdEIKqlFxk6IfVoAUVmgz7cU7zD/h9XZ0qzeosSHmUJVOzSQvvYSYWXkFXC+IfLKSIffhv0sVZup6pA==}
@@ -2047,8 +2059,14 @@ snapshots:
 
   tr46@0.0.3: {}
 
+  trpg-dice-roller@https://codeload.github.com/noir-chat-9661/trpg-dice-roller/tar.gz/0d46c7d4dc5de15c3f92d3dc94dea77c01783759:
+    dependencies:
+      typescript: 4.9.5
+
   tslib@2.9.1:
     optional: true
+
+  typescript@4.9.5: {}
 
   undici-types@5.26.5: {}
 

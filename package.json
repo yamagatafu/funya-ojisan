@@ -27,7 +27,8 @@
 	},
 	"dependencies": {
 		"discord-api-types": "^0.38.59",
-		"discord-hono": "^0.23.0"
+		"discord-hono": "^0.23.0",
+		"trpg-dice-roller": "github:noir-chat-9661/trpg-dice-roller#fix/workers-safe-evaluator"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.8",

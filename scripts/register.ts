@@ -1,5 +1,6 @@
 import { inspectResponse, register } from 'discord-hono';
 import { factory } from '../src/factory.ts';
+import { diceHandlers } from '../src/handlers/dice.ts';
 import { reminderHandlers } from '../src/handlers/reminder.ts';
 import { transporterHandlers } from '../src/handlers/transporter.ts';
 
@@ -12,7 +13,7 @@ if (!applicationId || !token) {
 	process.exit(1);
 }
 
-const commands = factory.getCommands([...transporterHandlers, ...reminderHandlers]);
+const commands = factory.getCommands([...transporterHandlers, ...reminderHandlers, ...diceHandlers]);
 const response = await register(commands, applicationId, token, guildId);
 const result = await inspectResponse(response);
 
