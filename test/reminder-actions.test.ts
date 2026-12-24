@@ -15,6 +15,7 @@ import {
 } from '../src/reminder/repository.ts';
 import { createTestDb } from './helpers/d1.ts';
 import {
+	ADMIN_PERMISSIONS,
 	baseInteractionFields,
 	CHANNEL_ID,
 	createApp,
@@ -24,6 +25,7 @@ import {
 	createMember,
 	GUILD_ID,
 	MODERATOR_PERMISSIONS,
+	SERVER_MANAGER_PERMISSIONS,
 	USER_ID,
 } from './helpers/interaction.ts';
 
@@ -368,14 +370,14 @@ describe('reminder action buttons', () => {
 			const { db, occurrenceId, nagJobId } = await setup({ guild_id: '100000000000000001' });
 
 			for (const customId of [`remind_done;${occurrenceId}`, `remind_snooze;${occurrenceId}:5`]) {
-				// 他のサーバーで MANAGE_MESSAGES を持つメンバーが、ID を指定して操作した状況を再現する
+				// 他のサーバーで Administrator を持つメンバーが、ID を指定して操作した状況を再現する
 				const body = await send(
 					db,
-					buttonInteraction(customId, occurrenceId, { userId: OTHER_ID, permissions: MODERATOR_PERMISSIONS }),
+					buttonInteraction(customId, occurrenceId, { userId: OTHER_ID, permissions: ADMIN_PERMISSIONS }),
 				);
 				expectEphemeral(
 					body,
-					'この通知を操作できるのは、登録者・メンション対象のメンバー・メッセージの管理権限を持つ人だけです。',
+					'この通知を操作できるのは、登録者・メンション対象のメンバー・管理者 (Administrator) だけです。',
 				);
 			}
 			expect((await getOccurrence(db, occurrenceId))?.state).toBe('open');
@@ -390,7 +392,7 @@ describe('reminder action buttons', () => {
 				buttonInteraction(`remind_done;${occurrenceId}`, occurrenceId, { userId: OTHER_ID }),
 			);
 
-			expectEphemeral(body, /登録者・メンション対象のメンバー・メッセージの管理権限を持つ人だけ/);
+			expectEphemeral(body, /登録者・メンション対象のメンバー・管理者 \(Administrator\) だけ/);
 			expect(await getOccurrence(db, occurrenceId)).toMatchObject({ state: 'open' });
 		});
 
@@ -432,14 +434,30 @@ describe('reminder action buttons', () => {
 			expect(body.data.content).toContain(`⏰ <@${OTHER_ID}> が 09:08 に再通知を予約しました`);
 		});
 
-		it('allows a moderator', async () => {
+		it('rejects MANAGE_MESSAGES and MANAGE_GUILD members who are neither owner nor mention target', async () => {
+			const { db, occurrenceId } = await setup();
+
+			for (const permissions of [MODERATOR_PERMISSIONS, SERVER_MANAGER_PERMISSIONS]) {
+				const body = await send(
+					db,
+					buttonInteraction(`remind_done;${occurrenceId}`, occurrenceId, {
+						userId: OTHER_ID,
+						permissions,
+					}),
+				);
+				expectEphemeral(body, /だけです。$/);
+			}
+			expect(await getOccurrence(db, occurrenceId)).toMatchObject({ state: 'open' });
+		});
+
+		it('allows an administrator', async () => {
 			const { db, occurrenceId } = await setup();
 
 			const body = await send(
 				db,
 				buttonInteraction(`remind_done;${occurrenceId}`, occurrenceId, {
 					userId: OTHER_ID,
-					permissions: MODERATOR_PERMISSIONS,
+					permissions: ADMIN_PERMISSIONS,
 				}),
 			);
 
