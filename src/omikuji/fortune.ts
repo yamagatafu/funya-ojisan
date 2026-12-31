@@ -11,6 +11,7 @@ import { LETTER_OPEN_BUTTON_ID } from './letter.ts';
 export const OMIKUJI_COMMAND_NAME = 'omikuji';
 export const OMIKUJI_DRAW_BUTTON_ID = 'omikuji_draw';
 export const OMIKUJI_SHARE_BUTTON_ID = 'omikuji_share';
+export const TIME_CAPSULE_OPEN_BUTTON_ID = 'capsule_open';
 
 export const OMIKUJI_RANKS = ['大吉', '中吉', '小吉', '吉', '末吉', '凶', '大凶'] as const;
 export type OmikujiRank = (typeof OMIKUJI_RANKS)[number];
@@ -362,13 +363,22 @@ export function buildDrawButtonRow(year?: number): APIActionRowComponent<APIButt
 		},
 	];
 	if (year !== undefined) {
-		buttons.push({
-			type: ComponentType.Button,
-			style: ButtonStyle.Success,
-			label: 'メッセージを受け取る',
-			emoji: { name: '💌' },
-			custom_id: `${LETTER_OPEN_BUTTON_ID};${year}`,
-		});
+		buttons.push(
+			{
+				type: ComponentType.Button,
+				style: ButtonStyle.Success,
+				label: 'メッセージを受け取る',
+				emoji: { name: '💌' },
+				custom_id: `${LETTER_OPEN_BUTTON_ID};${year}`,
+			},
+			{
+				type: ComponentType.Button,
+				style: ButtonStyle.Secondary,
+				label: 'タイムカプセルを封印する',
+				emoji: { name: '⛩️' },
+				custom_id: `${TIME_CAPSULE_OPEN_BUTTON_ID};${year}`,
+			},
+		);
 	}
 	return [
 		{
@@ -405,6 +415,7 @@ export function buildNewYearGreetingPayload(year: number): MessagePayload {
 		'',
 		'- 🎍 **おみくじ**: 下のボタン（または `/omikuji`）から運試し！（1日1回）',
 		'- 💌 **新年のメッセージ**: あなた宛てにメッセージが届いています！ボタンを押すと DM で受け取れます',
+		'- ⛩️ **封印タイムカプセル**: 今年の抱負や予言を1人1通だけ封印できます（**1/3 23:59 まで**）。中身は大晦日（12/31 21:00）に一斉開封されるまで誰にも見られません🔒',
 	].join('\n');
 
 	return {
