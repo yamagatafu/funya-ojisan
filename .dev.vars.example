@@ -2,5 +2,7 @@ DISCORD_APPLICATION_ID=
 DISCORD_PUBLIC_KEY=
 DISCORD_TOKEN=
 TARGET_CHANNEL_ID=
+# 年越しあけおめメッセージの送信先チャンネル ID（未指定なら自動送信しない）
+NEW_YEAR_CHANNEL_ID=
 # ギルド限定で即座にコマンド登録したい場合は指定（未指定ならグローバル登録）
 DISCORD_GUILD_ID=

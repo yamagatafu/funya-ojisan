@@ -23,6 +23,8 @@ export interface AppBindings {
 	DISCORD_PUBLIC_KEY: string;
 	DISCORD_TOKEN: string;
 	TARGET_CHANNEL_ID: string;
+	NEW_YEAR_CHANNEL_ID?: string;
+	NEW_YEAR_TEST_CHANNEL_ID?: string;
 	PANEL_KV: PanelKvStore;
 	REMINDER_DB: ReminderDb;
 }
