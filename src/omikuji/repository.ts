@@ -6,11 +6,11 @@ import { buildNewYearGreetingPayload, OMIKUJI_RANKS, type OmikujiRank, type Omik
 
 /** JST 1月1日の 00:00〜00:59 の間だけ年越しメッセージの送信対象にする */
 export const NEW_YEAR_WINDOW_MINUTES = 60;
-/** 2026-12-31 21:35〜22:34 JST の事前疎通テスト用ウィンドウと記録キー */
+/** 2026-12-31 21:45〜22:44 JST の事前疎通テスト用ウィンドウと記録キー */
 export const PREFLIGHT_TEST_DATE = '2026-12-31';
-export const PREFLIGHT_TEST_START_MINUTE = 21 * 60 + 35;
+export const PREFLIGHT_TEST_START_MINUTE = 21 * 60 + 45;
 export const PREFLIGHT_TEST_WINDOW_MINUTES = 60;
-const PREFLIGHT_TEST_RECORD_KEY = -202612312135;
+const PREFLIGHT_TEST_RECORD_KEY = -202612312145;
 /** 送信中ロックが残留した場合に再取得を許可するまでの経過時間 */
 const GREETING_LOCK_TIMEOUT_MS = 2 * MINUTE_MS;
 
@@ -328,7 +328,7 @@ export async function dispatchNewYearGreeting(params: {
 }
 
 /**
- * 2026-12-31 21:35〜22:34 JST の間に、本番と同じ D1 ロック + REST 送信経路で
+ * 2026-12-31 21:45〜22:44 JST の間に、本番と同じ D1 ロック + REST 送信経路で
  * ネタバレしない疎通確認テストメッセージをテストチャンネルへ 1 回だけ送信する。
  */
 export async function dispatchPreflightTestMessage(params: {
@@ -358,10 +358,10 @@ export async function dispatchPreflightTestMessage(params: {
 		recordKey: PREFLIGHT_TEST_RECORD_KEY,
 		channelId,
 		payload: {
-			content: '🔧 定期実行ジョブの動作確認テストです（21:35）',
+			content: '🔧 定期実行ジョブの動作確認テストです（21:45）',
 			allowed_mentions: { parse: [] },
 		},
-		nonce: 'cron-test-20261231-2135',
+		nonce: 'cron-test-20261231-2145',
 		label: 'Preflight cron test',
 		now,
 	});

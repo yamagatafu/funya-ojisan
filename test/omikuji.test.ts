@@ -238,25 +238,25 @@ describe('omikuji & New Year greeting', () => {
 			expect(postedMessages()).toHaveLength(0);
 		});
 
-		it('posts the spoiler-free preflight test message once at 2026-12-31 21:35 JST without affecting the 00:00 New Year post', async () => {
+		it('posts the spoiler-free preflight test message once at 2026-12-31 21:45 JST without affecting the 00:00 New Year post', async () => {
 			const db = createTestDb();
 			const env = { ...createEnv(db), NEW_YEAR_CHANNEL_ID, NEW_YEAR_TEST_CHANNEL_ID };
 
-			// 21:34 JST -> まだ投稿しない
-			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 34));
+			// 21:44 JST -> まだ投稿しない
+			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 44));
 			expect(postedMessages()).toHaveLength(0);
 
-			// 21:35 JST -> テストチャンネルにネタバレなしメッセージを 1 回だけ投稿
-			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 35));
+			// 21:45 JST -> テストチャンネルにネタバレなしメッセージを 1 回だけ投稿
+			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 45));
 			expect(postedMessages()).toHaveLength(1);
 			expect(postedMessages()[0]?.url).toContain(`/channels/${NEW_YEAR_TEST_CHANNEL_ID}/messages`);
-			expect(postedMessages()[0]?.body.content).toBe('🔧 定期実行ジョブの動作確認テストです（21:35）');
+			expect(postedMessages()[0]?.body.content).toBe('🔧 定期実行ジョブの動作確認テストです（21:45）');
 			expect(postedMessages()[0]?.body.content).not.toContain('あけまして');
 			expect(postedMessages()[0]?.body.content).not.toContain('おみくじ');
 			expect(postedMessages()[0]?.body.allowed_mentions).toEqual({ parse: [] });
 
-			// 21:36 JST -> 二重投稿しない
-			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 36));
+			// 21:46 JST -> 二重投稿しない
+			await tick(productionApp, env, jstToUtcMs('2026-12-31', 21 * 60 + 46));
 			expect(postedMessages()).toHaveLength(1);
 
 			// そのまま 00:00 JST になると本番チャンネルにあけおめメッセージが投稿される
