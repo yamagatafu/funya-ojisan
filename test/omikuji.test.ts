@@ -187,20 +187,25 @@ describe('omikuji & New Year greeting', () => {
 				}));
 		}
 
-		it('does not post before midnight, posts once at JST 00:00 with @everyone and button, and does not duplicate', async () => {
+		it('posts countdown at 23:59, posts New Year greeting once at JST 00:00 with @everyone and buttons, and does not duplicate', async () => {
 			const warnSpy = vi.spyOn(console, 'warn');
 			const db = createTestDb();
 			const env = { ...createEnv(db), NEW_YEAR_CHANNEL_ID };
 
-			// 2026-12-31 23:59 JST -> 送信しない
-			await tick(productionApp, env, jstToUtcMs('2026-12-31', 23 * 60 + 59));
+			// 2026-12-31 23:58 JST -> まだ何も送信しない
+			await tick(productionApp, env, jstToUtcMs('2026-12-31', 23 * 60 + 58));
 			expect(postedMessages()).toHaveLength(0);
 
-			// 2027-01-01 00:00 JST -> 1 回だけ送信する
-			await tick(productionApp, env, jstToUtcMs('2027-01-01', 0));
+			// 2026-12-31 23:59 JST -> カウントダウンのみ 1 回送信する
+			await tick(productionApp, env, jstToUtcMs('2026-12-31', 23 * 60 + 59));
 			expect(postedMessages()).toHaveLength(1);
+			expect(postedMessages()[0]?.body.nonce).toBe('ny-cd-2027');
 
-			const posted = postedMessages()[0]!;
+			// 2027-01-01 00:00 JST -> あけおめメッセージを 1 回だけ送信する
+			await tick(productionApp, env, jstToUtcMs('2027-01-01', 0));
+			expect(postedMessages()).toHaveLength(2);
+
+			const posted = postedMessages()[1]!;
 			expect(posted.url).toContain(`/channels/${NEW_YEAR_CHANNEL_ID}/messages`);
 			expect(posted.body.content).toContain('@everyone');
 			expect(posted.body.content).toContain('あけましておめでとうございます');
@@ -208,22 +213,28 @@ describe('omikuji & New Year greeting', () => {
 			expect(posted.body.allowed_mentions).toEqual({ parse: [AllowedMentionsTypes.Everyone] });
 			expect(posted.body.nonce).toBe('new-year-2027');
 			expect(posted.body.enforce_nonce).toBe(true);
-			expect(posted.body.components?.[0]?.components[0]).toEqual(
-				expect.objectContaining({
-					custom_id: OMIKUJI_DRAW_BUTTON_ID,
-					label: 'おみくじを引く',
-				}),
+			expect(posted.body.components?.[0]?.components).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						custom_id: OMIKUJI_DRAW_BUTTON_ID,
+						label: 'おみくじを引く',
+					}),
+					expect.objectContaining({
+						custom_id: 'capsule_open;2027',
+						label: 'タイムカプセルを封印する',
+					}),
+				]),
 			);
 
 			// 00:01 JST, 00:30 JST -> 二重送信しない
 			await tick(productionApp, env, jstToUtcMs('2027-01-01', 1));
 			await tick(productionApp, env, jstToUtcMs('2027-01-01', 30));
-			expect(postedMessages()).toHaveLength(1);
+			expect(postedMessages()).toHaveLength(2);
 
 			// 翌年 2028-01-01 00:00 JST -> 2028 年分として送信される
 			await tick(productionApp, env, jstToUtcMs('2028-01-01', 0));
-			expect(postedMessages()).toHaveLength(2);
-			expect(postedMessages()[1]?.body.content).toContain('2028年（申年🐒）');
+			expect(postedMessages()).toHaveLength(3);
+			expect(postedMessages()[2]?.body.content).toContain('2028年（申年🐒）');
 			expect(warnSpy).not.toHaveBeenCalled();
 		});
 
