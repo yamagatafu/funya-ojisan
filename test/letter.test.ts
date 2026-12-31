@@ -329,6 +329,9 @@ describe('New Year personal & default letters', () => {
 		expect(dmPosts).toHaveLength(1);
 		expect(dmPosts[0]?.url).toContain(`/channels/dm-${ADMIN_ID}/messages`);
 		expect(dmPosts[0]?.body.content).toContain('Aliceさん');
+		expect(dmPosts[0]?.body.content).toContain(
+			`-# ※この Bot に返信しても届かないため、お返事は <@${ADMIN_ID}> まで直接お願いします。`,
+		);
 
 		// 削除の動作確認
 		const deleted = await send(
