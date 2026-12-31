@@ -6,6 +6,7 @@ import {
 	ComponentType,
 } from 'discord-api-types/v10';
 import type { MessagePayload } from '../reminder/message.ts';
+import { LETTER_OPEN_BUTTON_ID } from './letter.ts';
 
 export const OMIKUJI_COMMAND_NAME = 'omikuji';
 export const OMIKUJI_DRAW_BUTTON_ID = 'omikuji_draw';
@@ -350,19 +351,29 @@ function formatFortuneBody(result: OmikujiResult): string[] {
 	];
 }
 
-export function buildDrawButtonRow(): APIActionRowComponent<APIButtonComponentWithCustomId>[] {
+export function buildDrawButtonRow(year?: number): APIActionRowComponent<APIButtonComponentWithCustomId>[] {
+	const buttons: APIButtonComponentWithCustomId[] = [
+		{
+			type: ComponentType.Button,
+			style: ButtonStyle.Primary,
+			label: 'おみくじを引く',
+			emoji: { name: '🎍' },
+			custom_id: OMIKUJI_DRAW_BUTTON_ID,
+		},
+	];
+	if (year !== undefined) {
+		buttons.push({
+			type: ComponentType.Button,
+			style: ButtonStyle.Success,
+			label: 'メッセージを受け取る',
+			emoji: { name: '💌' },
+			custom_id: `${LETTER_OPEN_BUTTON_ID};${year}`,
+		});
+	}
 	return [
 		{
 			type: ComponentType.ActionRow,
-			components: [
-				{
-					type: ComponentType.Button,
-					style: ButtonStyle.Primary,
-					label: 'おみくじを引く',
-					emoji: { name: '🎍' },
-					custom_id: OMIKUJI_DRAW_BUTTON_ID,
-				},
-			],
+			components: buttons,
 		},
 	];
 }
@@ -384,7 +395,7 @@ export function buildShareButtonRow(drawDate: string): APIActionRowComponent<API
 	];
 }
 
-/** 年越しに送信するあけおめメッセージ (@everyone 付き + おみくじボタン) */
+/** 年越しに送信するあけおめメッセージ (@everyone 付き + おみくじ & メッセージ受取ボタン) */
 export function buildNewYearGreetingPayload(year: number): MessagePayload {
 	const eto = etoOfYear(year);
 	const content = [
@@ -392,12 +403,13 @@ export function buildNewYearGreetingPayload(year: number): MessagePayload {
 		'🎍✨ **あけましておめでとうございます！** ✨🎍',
 		`**${year}年（${eto.kanji}年${eto.emoji}）**が始まりました！今年もよろしくお願いします🌅`,
 		'',
-		'下のボタン（または `/omikuji`）から、運試しの**おみくじ**を引けます！（1日1回）',
+		'- 🎍 **おみくじ**: 下のボタン（または `/omikuji`）から運試し！（1日1回）',
+		'- 💌 **新年のメッセージ**: あなた宛てにメッセージが届いています！ボタンを押すと DM で受け取れます',
 	].join('\n');
 
 	return {
 		content,
-		components: buildDrawButtonRow(),
+		components: buildDrawButtonRow(year),
 		allowed_mentions: { parse: [AllowedMentionsTypes.Everyone] },
 	};
 }

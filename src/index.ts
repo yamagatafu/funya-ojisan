@@ -1,5 +1,6 @@
 import { factory } from './factory.ts';
 import { diceHandlers } from './handlers/dice.ts';
+import { letterHandlers } from './handlers/letter.ts';
 import { omikujiHandlers, runNewYearCron } from './handlers/omikuji.ts';
 import { REMINDER_CRON, reminderInteractionHandlers, runReminderCron } from './handlers/reminder.ts';
 import { transporterHandlers } from './handlers/transporter.ts';
@@ -26,4 +27,11 @@ const appCron = factory.cron(REMINDER_CRON, async (c) => {
 
 export default factory
 	.discord()
-	.loader([...transporterHandlers, ...reminderInteractionHandlers, ...diceHandlers, ...omikujiHandlers, appCron]);
+	.loader([
+		...transporterHandlers,
+		...reminderInteractionHandlers,
+		...diceHandlers,
+		...omikujiHandlers,
+		...letterHandlers,
+		appCron,
+	]);

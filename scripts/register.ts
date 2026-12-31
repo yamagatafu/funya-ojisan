@@ -1,6 +1,7 @@
 import { inspectResponse, register } from 'discord-hono';
 import { factory } from '../src/factory.ts';
 import { diceHandlers } from '../src/handlers/dice.ts';
+import { letterHandlers } from '../src/handlers/letter.ts';
 import { omikujiHandlers } from '../src/handlers/omikuji.ts';
 import { reminderHandlers } from '../src/handlers/reminder.ts';
 import { transporterHandlers } from '../src/handlers/transporter.ts';
@@ -19,6 +20,7 @@ const commands = factory.getCommands([
 	...reminderHandlers,
 	...diceHandlers,
 	...omikujiHandlers,
+	...letterHandlers,
 ]);
 const response = await register(commands, applicationId, token, guildId);
 const result = await inspectResponse(response);
