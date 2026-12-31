@@ -4,7 +4,8 @@ import { postMessage, type Rest } from '../reminder/dispatcher.ts';
 import type { MessagePayload } from '../reminder/message.ts';
 import type { ReminderDb } from '../types.ts';
 
-export const LETTER_COMMAND_NAME = 'letter';
+export const LETTER_COMMAND_NAME = 'conf';
+export const DEFAULT_BOT_ADMIN_USER_ID = '1088244307028361317';
 export const LETTER_OPEN_BUTTON_ID = 'ny_letter_open';
 export const LETTER_MODAL_ID = 'ny_letter_modal';
 export const LETTER_CONTENT_INPUT_ID = 'letter_content';

@@ -2,7 +2,6 @@ import {
 	type APIModalInteractionResponseCallbackData,
 	type APIUser,
 	ComponentType,
-	PermissionFlagsBits,
 	TextInputStyle,
 } from 'discord-api-types/v10';
 import {
@@ -14,7 +13,6 @@ import {
 	makeSubCommand,
 	makeTextInput,
 	makeUserOption,
-	permissionFlags,
 	textInputStyle,
 } from 'discord-hono';
 import { factory } from '../factory.ts';
@@ -22,6 +20,7 @@ import {
 	buildAlreadySentEphemeralLetterPayload,
 	buildDmLetterPayload,
 	buildEphemeralFallbackLetterPayload,
+	DEFAULT_BOT_ADMIN_USER_ID,
 	DEFAULT_RECIPIENT_ID,
 	deleteLetterForAuthor,
 	deliverLetterToUser,
@@ -50,7 +49,7 @@ const DISCORD_MESSAGE_LIMIT = 2000;
 const MESSAGES = {
 	notConfigured: 'メッセージの保存先が設定されていません。管理者に連絡してください。',
 	guildOnly: 'このコマンドはサーバー内でのみ使用できます。',
-	forbidden: 'このコマンドはサーバー管理者のみ実行できます。',
+	forbidden: 'このコマンドは Bot 管理者専用です。',
 	differentAuthor: '他の管理者が登録したメッセージは参照・変更できません。',
 	invalidRecipient: '対象メンバーを正しく取得できませんでした。',
 	botRecipient: 'Bot ユーザーには個別メッセージを設定できません。',
@@ -62,15 +61,12 @@ const MESSAGES = {
 	unexpectedError: 'エラーが発生しました。時間をおいて再度お試しください。',
 } as const;
 
-function hasAdministratorPermission(permissions: string | undefined): boolean {
-	if (!permissions) {
+function isAllowedBotAdmin(userId: string | undefined, configuredAdminId: string | undefined): boolean {
+	if (!userId) {
 		return false;
 	}
-	try {
-		return (BigInt(permissions) & PermissionFlagsBits.Administrator) !== 0n;
-	} catch {
-		return false;
-	}
+	const allowedId = configuredAdminId?.trim() || DEFAULT_BOT_ADMIN_USER_ID;
+	return userId === allowedId;
 }
 
 function getInteractionUserId(interaction: {
@@ -172,7 +168,7 @@ function formatLetterList(params: {
 		);
 	} else {
 		lines.push(
-			'- 🌐 **全員向け共通メッセージ**: ⚠️ 未設定（`/letter default` で設定すると、個別未登録の人にも届きます）',
+			'- 🌐 **全員向け共通メッセージ**: ⚠️ 未設定（`/conf default` で設定すると、個別未登録の人にも届きます）',
 		);
 	}
 
@@ -217,25 +213,23 @@ async function sendTestDmToAuthor(params: {
 
 export const letterCommandDefinition = makeSlashCommand(
 	LETTER_COMMAND_NAME,
-	'年越しメッセージでメンバーに届ける個別・共通メッセージを管理します（管理者専用）',
+	'Bot の内部設定データを管理します（開発者専用）',
 )
 	.contexts([GUILD_CONTEXT])
-	.default_member_permissions(String(permissionFlags('ADMINISTRATOR')))
 	.options([
-		makeSubCommand('set', '指定メンバー宛ての個別メッセージを登録・編集します').options([
-			makeUserOption(USER_OPTION, 'メッセージを届ける相手のメンバー').required(true),
+		makeSubCommand('set', 'ユーザー別の設定データを編集します（開発者専用）').options([
+			makeUserOption(USER_OPTION, '対象ユーザー').required(true),
 		]),
-		makeSubCommand('default', '個別メッセージ未登録のメンバーに届ける共通メッセージを登録・編集します'),
-		makeSubCommand('list', '登録済みの共通・個別メッセージの一覧と受取状況を確認します'),
-		makeSubCommand('preview', '登録済みのメッセージをこの画面（自分だけ）で全文プレビューします').options([
-			makeUserOption(USER_OPTION, '確認したいメンバー（省略時は共通メッセージを表示）'),
+		makeSubCommand('default', '既定の設定データを編集します（開発者専用）'),
+		makeSubCommand('list', '登録済みの設定データ一覧を確認します（開発者専用）'),
+		makeSubCommand('preview', '設定データをプレビュー表示します（開発者専用）').options([
+			makeUserOption(USER_OPTION, '対象ユーザー（省略時は既定値）'),
 		]),
-		makeSubCommand(
-			'test-dm',
-			'自分の DM にテスト送信して実際の見た目を確認します（相手には送信されません）',
-		).options([makeUserOption(USER_OPTION, 'テスト確認したいメンバー分（省略時は共通メッセージ）')]),
-		makeSubCommand('delete', '登録済みのメッセージを削除します').options([
-			makeUserOption(USER_OPTION, '個別メッセージを削除するメンバー（省略時は共通メッセージを削除）'),
+		makeSubCommand('test-dm', '自分の DM にテスト通知を送信します（開発者専用）').options([
+			makeUserOption(USER_OPTION, '対象ユーザー（省略時は既定値）'),
+		]),
+		makeSubCommand('delete', '登録済みの設定データを削除します（開発者専用）').options([
+			makeUserOption(USER_OPTION, '対象ユーザー（省略時は既定値）'),
 		]),
 	]);
 
@@ -249,11 +243,10 @@ export const letterCommand = factory.command(letterCommandDefinition, async (c) 
 	if (!c.interaction.guild_id || !c.interaction.member) {
 		return ephemeral.res({ content: MESSAGES.guildOnly, allowed_mentions: { parse: [] } });
 	}
-	if (!hasAdministratorPermission(c.interaction.member.permissions)) {
+	const authorId = c.interaction.member.user.id;
+	if (!isAllowedBotAdmin(authorId, c.env.BOT_ADMIN_USER_ID)) {
 		return ephemeral.res({ content: MESSAGES.forbidden, allowed_mentions: { parse: [] } });
 	}
-
-	const authorId = c.interaction.member.user.id;
 	const year = resolveTargetNewYear(Date.now());
 	const targetUserId = typeof c.var[USER_OPTION] === 'string' ? c.var[USER_OPTION] : undefined;
 	const resolvedUsers: Record<string, APIUser> | undefined =
@@ -344,7 +337,7 @@ export const letterCommand = factory.command(letterCommandDefinition, async (c) 
 			}
 			if (defaultLookup.status === 'not_found') {
 				return ephemeral.res({
-					content: '全員向け共通メッセージはまだ登録されていません。`/letter default` で登録できます。',
+					content: '全員向け共通メッセージはまだ登録されていません。`/conf default` で登録できます。',
 					allowed_mentions: { parse: [] },
 				});
 			}
@@ -432,7 +425,8 @@ export const letterModalSubmit = factory.modal(
 		if (!c.interaction.guild_id || !c.interaction.member) {
 			return ephemeral.res({ content: MESSAGES.guildOnly, allowed_mentions: { parse: [] } });
 		}
-		if (!hasAdministratorPermission(c.interaction.member.permissions)) {
+		const authorId = c.interaction.member.user.id;
+		if (!isAllowedBotAdmin(authorId, c.env.BOT_ADMIN_USER_ID)) {
 			return ephemeral.res({ content: MESSAGES.forbidden, allowed_mentions: { parse: [] } });
 		}
 
@@ -450,7 +444,6 @@ export const letterModalSubmit = factory.modal(
 			return ephemeral.res({ content: MESSAGES.tooLong, allowed_mentions: { parse: [] } });
 		}
 
-		const authorId = c.interaction.member.user.id;
 		const saved = await upsertLetterForAuthor({
 			db,
 			year: parsed.year,
@@ -472,7 +465,7 @@ export const letterModalSubmit = factory.modal(
 			content: [
 				`✅ ${parsed.year}年の${targetLabel}を保存しました！（${content.length}文字）`,
 				`> ${truncate(content, 200).replaceAll('\n', '\n> ')}`,
-				'-# `/letter preview` で全文確認、`/letter test-dm` で自分のDMへのテスト送信、`/letter list` で登録一覧を確認できます。',
+				'-# `/conf preview` で全文確認、`/conf test-dm` で自分のDMへのテスト送信、`/conf list` で登録一覧を確認できます。',
 			].join('\n'),
 			allowed_mentions: { parse: [] },
 		});

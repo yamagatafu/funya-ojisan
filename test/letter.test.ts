@@ -13,6 +13,7 @@ import { letterHandlers } from '../src/handlers/letter.ts';
 import { REMINDER_CRON } from '../src/handlers/reminder.ts';
 import productionApp from '../src/index.ts';
 import {
+	DEFAULT_BOT_ADMIN_USER_ID,
 	DEFAULT_RECIPIENT_ID,
 	LETTER_COMMAND_NAME,
 	LETTER_CONTENT_INPUT_ID,
@@ -32,7 +33,7 @@ import {
 	MEMBER_PERMISSIONS,
 } from './helpers/interaction.ts';
 
-const ADMIN_ID = '310000000000000001';
+const ADMIN_ID = DEFAULT_BOT_ADMIN_USER_ID;
 const OTHER_ADMIN_ID = '310000000000000002';
 const ALICE_ID = '320000000000000001';
 const BOB_ID = '320000000000000002';
@@ -83,7 +84,7 @@ function letterSubcommandInteraction(params: {
 		...baseInteractionFields({
 			member: createMember({
 				userId: params.callerId ?? ADMIN_ID,
-				permissions: params.permissions ?? ADMIN_PERMISSIONS,
+				permissions: params.permissions ?? MEMBER_PERMISSIONS,
 			}),
 		}),
 		type: InteractionType.ApplicationCommand,
@@ -113,7 +114,7 @@ function letterModalInteraction(params: {
 		...baseInteractionFields({
 			member: createMember({
 				userId: params.callerId ?? ADMIN_ID,
-				permissions: params.permissions ?? ADMIN_PERMISSIONS,
+				permissions: params.permissions ?? MEMBER_PERMISSIONS,
 			}),
 		}),
 		type: InteractionType.ModalSubmit,
@@ -227,7 +228,7 @@ describe('New Year personal & default letters', () => {
 		// 大晦日 2026-12-31 22:00 JST に実行 -> 2027 年分として登録されること
 		vi.setSystemTime(jstToUtcMs('2026-12-31', 22 * 60));
 
-		// 一般メンバーは拒否
+		// 一般メンバー (または別 ID のサーバー管理者) は拒否
 		const nonAdmin = await send(
 			app,
 			env,
@@ -238,7 +239,19 @@ describe('New Year personal & default letters', () => {
 			}),
 		);
 		expect(nonAdmin.data?.flags).toBe(MessageFlags.Ephemeral);
-		expect(nonAdmin.data?.content).toContain('管理者のみ');
+		expect(nonAdmin.data?.content).toContain('Bot 管理者専用');
+
+		const serverAdminButNotOwner = await send(
+			app,
+			env,
+			letterSubcommandInteraction({
+				subcommand: 'list',
+				callerId: OTHER_ADMIN_ID,
+				permissions: ADMIN_PERMISSIONS,
+			}),
+		);
+		expect(serverAdminButNotOwner.data?.flags).toBe(MessageFlags.Ephemeral);
+		expect(serverAdminButNotOwner.data?.content).toContain('Bot 管理者専用');
 
 		// Bot ユーザーへの個別設定は拒否
 		const botTarget = await send(
@@ -290,26 +303,6 @@ describe('New Year personal & default letters', () => {
 				content: 'あけましておめでとう！2027年もみんなで楽しく過ごしましょう！',
 			}),
 		);
-
-		// 別の管理者は覗き見・上書きできない (ネタバレ防止)
-		const otherAdminList = await send(
-			app,
-			env,
-			letterSubcommandInteraction({ subcommand: 'list', callerId: OTHER_ADMIN_ID }),
-		);
-		expect(otherAdminList.data?.content).toContain('個別メッセージ**: 0件');
-		expect(otherAdminList.data?.content).toContain('未設定');
-
-		const otherAdminPeek = await send(
-			app,
-			env,
-			letterSubcommandInteraction({
-				subcommand: 'preview',
-				callerId: OTHER_ADMIN_ID,
-				targetUserId: ALICE_ID,
-			}),
-		);
-		expect(otherAdminPeek.data?.content).toContain('他の管理者が登録したメッセージ');
 
 		// 登録本人の一覧・プレビュー・自分への test-dm
 		const listRes = await send(app, env, letterSubcommandInteraction({ subcommand: 'list' }));
