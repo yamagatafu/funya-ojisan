@@ -12,7 +12,7 @@ export const LETTER_CONTENT_INPUT_ID = 'letter_content';
 /** 個別メッセージ未登録のメンバーに届ける共通メッセージの recipient_id */
 export const DEFAULT_RECIPIENT_ID = '*';
 /** ヘッダーや注記を含めて Discord の 2000 文字制限に確実に収まる最大文字数 */
-export const MAX_LETTER_LENGTH = 1800;
+export const MAX_LETTER_LENGTH = 1700;
 
 const CREATE_NEW_YEAR_LETTERS_SQL = `CREATE TABLE IF NOT EXISTS new_year_letters (
 	year INTEGER NOT NULL,
@@ -229,6 +229,10 @@ export async function resolveLetterForRecipient(params: {
 	return fallback ? toLetterRecord(fallback) : null;
 }
 
+function replyNoticeFooter(authorId: string): string {
+	return `-# ※この Bot に返信しても届かないため、お返事は <@${authorId}> まで直接お願いします。`;
+}
+
 /** DM に送信するメッセージ本文を組み立てる */
 export function buildDmLetterPayload(letter: NewYearLetterRecord): MessagePayload {
 	const intro =
@@ -237,7 +241,14 @@ export function buildDmLetterPayload(letter: NewYearLetterRecord): MessagePayloa
 			: `<@${letter.authorId}> さんからあなた宛てに新年のメッセージが届いています✨`;
 
 	return {
-		content: [`💌 **${letter.year}年 新年のメッセージ**`, intro, '', letter.content].join('\n'),
+		content: [
+			`💌 **${letter.year}年 新年のメッセージ**`,
+			intro,
+			'',
+			letter.content,
+			'',
+			replyNoticeFooter(letter.authorId),
+		].join('\n'),
 		allowed_mentions: { parse: [] },
 	};
 }
@@ -250,6 +261,8 @@ export function buildEphemeralFallbackLetterPayload(letter: NewYearLetterRecord)
 			'-# ※DM を送信できなかったため（プライバシー設定など）、この画面に表示しています。ボタンからいつでも読み返せます。',
 			'',
 			letter.content,
+			'',
+			replyNoticeFooter(letter.authorId),
 		].join('\n'),
 		allowed_mentions: { parse: [] },
 	};
@@ -263,6 +276,8 @@ export function buildAlreadySentEphemeralLetterPayload(letter: NewYearLetterReco
 			'-# すでに DM にお送りしている内容を再表示しています。',
 			'',
 			letter.content,
+			'',
+			replyNoticeFooter(letter.authorId),
 		].join('\n'),
 		allowed_mentions: { parse: [] },
 	};
