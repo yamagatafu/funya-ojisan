@@ -1,3 +1,4 @@
+import { runAutoDeleteCron } from './auto-delete/dispatcher.ts';
 import { factory } from './factory.ts';
 import { diceHandlers } from './handlers/dice.ts';
 import { letterHandlers } from './handlers/letter.ts';
@@ -16,6 +17,11 @@ const appCron = factory.cron(REMINDER_CRON, async (c) => {
 		runReminderCron({
 			db: c.env.REMINDER_DB,
 			rest: c.rest,
+		}),
+		runAutoDeleteCron({
+			db: c.env.REMINDER_DB,
+			rest: c.rest,
+			rulesRaw: c.env.AUTO_DELETE_RULES,
 		}),
 	]);
 	for (const result of results) {

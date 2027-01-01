@@ -26,6 +26,7 @@ export interface AppBindings {
 	NEW_YEAR_CHANNEL_ID?: string;
 	NEW_YEAR_TEST_CHANNEL_ID?: string;
 	BOT_ADMIN_USER_ID?: string;
+	AUTO_DELETE_RULES?: string;
 	PANEL_KV: PanelKvStore;
 	REMINDER_DB: ReminderDb;
 }
